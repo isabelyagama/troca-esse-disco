@@ -1,67 +1,55 @@
 
-# Ô, Meu! Troca Esse Disco
 
-**Sistema Relacional de Catálogo, Estoque Físico e Troca de CDs Usados**
+# 💿 Ô, Meu! Troca Esse Disco
+### Sistema Relacional de Catálogo, Estoque Físico e Troca de CDs Usados
 
+![MySQL](https://img.shields.io/badge/MySQL-8.0.16%2B-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
+![Charset](https://img.shields.io/badge/Charset-utf8mb4-blue?style=for-the-badge)
+![SQL](https://img.shields.io/badge/SQL-DDL%20%7C%20DML%20%7C%20DQL-orange?style=for-the-badge)
+![Board](https://img.shields.io/badge/Cards-OM--1%20a%20OM--10-8A2BE2?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Conclu%C3%ADdo-brightgreen?style=for-the-badge)
 
+*Modelagem conceitual (MER), modelagem lógica (DER), dicionário de dados, integridade referencial, carga DML e 20 consultas analíticas em SQL.*
 
+[Visão Geral](#-visão-geral-do-negócio) •
+[Modelo de Dados](#-arquitetura-do-banco-de-dados) •
+[Estrutura](#-estrutura-do-repositório) •
+[Como Executar](#-como-executar) •
+[Consultas](#-consultas-e-auditoria-dql) •
+[Board](#-board-de-desenvolvimento)
 
-
-
-
-
-
-
-
-Projeto acadêmico de banco de dados relacional desenvolvido para uma loja fictícia especializada na comercialização e troca de CDs físicos. Contempla modelagem conceitual (MER), modelagem lógica (DER), dicionário de dados, integridade referencial, manipulação de registros e consultas analíticas em SQL.
-
-**Repositório:** [github.com/isabelyagama/troca-esse-disco](https://github.com/isabelyagama/troca-esse-disco)
-
----
-
-## Sumário
-
-- Visão Geral do Negócio
-- Regras de Negócio
-- Arquitetura do Banco de Dados
-- Estrutura do Repositório
-- Como Executar
-- Consultas e Auditoria
-- Board de Desenvolvimento
-- Tecnologias e Ferramentas
+</div>
 
 ---
 
-## Visão Geral do Negócio
+## 📌 Visão Geral do Negócio
 
-A **Ô, Meu! Troca Esse Disco** é uma loja fictícia especializada exclusivamente na comercialização de CDs físicos, incluindo álbuns novos e usados.
+A loja **Ô, Meu! Troca Esse Disco** opera exclusivamente com **CDs físicos** (álbuns novos e usados). O sistema diferencia a **obra musical (`cd`)** de cada **unidade física em prateleira (`exemplar`)**, permitindo rastrear o histórico individual de cada disco nas operações de troca (`troca`).
 
-O sistema foi desenvolvido para gerenciar o catálogo musical, o estoque de exemplares físicos, os clientes e as operações de troca.
+### Regras de Desconto (`RN07` e `RN08`)
+Ao entregar um exemplar usado, o cliente recebe um desconto **não cumulativo** aplicado exclusivamente sobre o `preco_base` do exemplar adquirido:
 
-Um dos principais conceitos da modelagem é a diferenciação entre:
+| Estado de Conservação (`exemplar.conservacao`) | Desconto Aplicado | Fórmula do Valor Final |
+| :--- | :---: | :--- |
+| `REGULAR` | **5%** | `ROUND(preco_base * 0.95, 2)` |
+| `BOM` | **10%** | `ROUND(preco_base * 0.90, 2)` |
+| `OTIMO` | **15%** | `ROUND(preco_base * 0.85, 2)` |
+| `NOVO` | **20%** | `ROUND(preco_base * 0.80, 2)` |
 
-- **CD (`cd`):** representa a obra musical, contendo informações sobre o álbum.
-- **Exemplar (`exemplar`):** representa cada unidade física disponível no estoque, permitindo controlar individualmente seu estado de conservação e disponibilidade.
-- **Troca (`troca`):** registra as operações realizadas entre clientes e loja, identificando o exemplar entregue e o exemplar adquirido.
-
-Essa separação permite acompanhar o histórico individual de cada unidade física e manter o controle das movimentações do estoque.
+> **Importante:** O CD entregue passa a integrar o estoque da loja (`status = 'DISPONIVEL'`) e o CD retirado pelo cliente é baixado (`status = 'TROCADO'`). Não há geração de troco ou crédito financeiro adicional (`RN08` e `RN09`).
 
 ---
 
-## Regras de Negócio
+## 🧩 Arquitetura do Banco de Dados
 
-### Sistema de descontos
-
-Conforme as regras RN07 e RN08, o cliente que entrega um CD usado recebe um desconto calculado de acordo com o estado de conservação do exemplar adquirido.
-
-O desconto é aplicado exclusivamente sobre o `preco_base` do CD retirado pelo cliente e não é cumulativo.
-
-| Estado de conservação | Desconto | Fórmula do valor final        |
-| --------------------- | -------- | ----------------------------- |
-| `REGULAR`             | 5%       | `ROUND(preco_base * 0.95, 2)` |
-| `BOM`                 | 10%      | `ROUND(preco_base * 0.90, 2)` |
-| `OTIMO`               | 15%      | `ROUND(preco_base * 0.85, 2)` |
-| `NOVO`                | 20%      | `ROUND(preco_base * 0.80, 2)` |
+```mermaid
+erDiagram
+    CD ||--|{ MUSICA : "1:N contem"
+    CANTOR ||--o{ MUSICA : "1:N interpreta"
+    CD ||--o{ EXEMPLAR : "1:N possui"
+    CLIENTE ||--o{ TROCA : "1:N realiza"
+    EXEMPLAR ||--o| TROCA : "entregue_em"
+    EXEMPLAR ||--o| TROCA : "adquirido_em"
 
 ### Movimentação do estoque
 
@@ -76,21 +64,7 @@ Essas regras garantem a consistência das movimentações e evitam divergências
 
 ---
 
-## Arquitetura do Banco de Dados
 
-O banco de dados utiliza o schema `troca_esse_disco`, estruturado em seis tabelas relacionadas.
-
-### Diagrama Entidade-Relacionamento (DER)
-
-```
-erDiagram
-    CD ||--|{ MUSICA : "1:N contém"
-    CANTOR ||--o{ MUSICA : "1:N interpreta"
-    CD ||--o{ EXEMPLAR : "1:N possui"
-    CLIENTE ||--o{ TROCA : "1:N realiza"
-    EXEMPLAR ||--o| TROCA : "entregue_em"
-    EXEMPLAR ||--o| TROCA : "adquirido_em"
-```
 
 ### Estrutura das tabelas
 
@@ -321,4 +295,3 @@ O desenvolvimento foi acompanhado por meio de um quadro Kanban, dividido em dez 
 
 **Projeto desenvolvido para fins acadêmicos, com foco em modelagem de dados, integridade referencial, gerenciamento de estoque físico e consultas SQL.**
 
-**Observação técnica:** mantive as quantidades, regras de desconto, nomes dos arquivos e identificadores de consultas que você forneceu. Antes de publicar, recomendo conferir se o diagrama Mermaid representa exatamente os relacionamentos definidos no seu `der.md`, especialmente os dois papéis de `exemplar` dentro de `troca`.
